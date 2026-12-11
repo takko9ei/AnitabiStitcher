@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -105,10 +104,20 @@ namespace AnitabiStitcher
                 //    System.Diagnostics.Debug.WriteLine(path);
                 //}
                 byte[] pngData = await Stitcher.StitchImagesAsync(loadedImagePaths, totalWidth, edgeMargin, space, discription);
-                string filePathPrefix = "C:\\Users\\9EI\\Desktop\\test\\";
-                string filePathSuffix = GenerateUniqueFileName(pngData);
-                string finalPath = filePathPrefix + filePathSuffix + ".png";
-                await File.WriteAllBytesAsync(finalPath, pngData);
+
+                var picker = new FileSavePicker();
+                picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
+                picker.FileTypeChoices.Add("PNG image", new List<string> { ".png" });
+                picker.SuggestedFileName = GenerateUniqueFileName(pngData);
+
+                var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App._window);
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+
+                var file = await picker.PickSaveFileAsync();
+                if (file == null)
+                    return;
+
+                await FileIO.WriteBytesAsync(file, pngData);
             }
             else return;
         }
